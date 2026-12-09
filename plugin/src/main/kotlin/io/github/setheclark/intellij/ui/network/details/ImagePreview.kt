@@ -2,6 +2,7 @@
 
 package io.github.setheclark.intellij.ui.network.details
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,8 +53,12 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.Orientation
 import org.jetbrains.jewel.ui.component.Divider
+import org.jetbrains.jewel.ui.component.IconActionButton
 import org.jetbrains.jewel.ui.component.OutlinedButton
+import org.jetbrains.jewel.ui.component.PopupMenu
 import org.jetbrains.jewel.ui.component.Text
+import org.jetbrains.jewel.ui.icon.IconKey
+import org.jetbrains.jewel.ui.icons.AllIconsKeys
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.awt.datatransfer.Transferable
@@ -128,38 +133,67 @@ fun ImagePreviewPane(
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedButton(onClick = { BrowserUtil.browse(call.request.url) }) {
-                Text(stringResource("action.image.openInBrowser"))
+            if (canOpenFullSize) {
+                ToolbarIcon(
+                    key = AllIconsKeys.General.FitContent,
+                    label = stringResource("action.image.openFullSize"),
+                    enabled = loaded != null,
+                    onClick = { scope.launch { openFullSize(project, call) } },
+                )
             }
-            OutlinedButton(onClick = {
-                scope.launch { clipboard.setClipEntry(ClipEntry(StringSelection(call.request.url))) }
-            }) {
-                Text(stringResource("action.image.copyUrl"))
-            }
-            OutlinedButton(
+            ToolbarIcon(
+                key = AllIconsKeys.Actions.Copy,
+                label = stringResource("action.image.copyImage"),
                 enabled = loaded != null,
                 onClick = {
                     loaded?.let { scope.launch { clipboard.setClipEntry(ClipEntry(ImageTransferable(it.bitmap.toAwtImage()))) } }
                 },
-            ) {
-                Text(stringResource("action.image.copyImage"))
-            }
-            OutlinedButton(
+            )
+            ToolbarIcon(
+                key = AllIconsKeys.Actions.MenuSaveall,
+                label = stringResource("action.image.save"),
                 enabled = loaded != null,
                 onClick = { scope.launch { saveImage(project, call) } },
-            ) {
-                Text(stringResource("action.image.save"))
-            }
-            if (canOpenFullSize) {
-                OutlinedButton(
-                    enabled = loaded != null,
-                    onClick = { scope.launch { openFullSize(project, call) } },
-                ) {
-                    Text(stringResource("action.image.openFullSize"))
+            )
+            Box {
+                var menuOpen by remember { mutableStateOf(false) }
+                ToolbarIcon(
+                    key = AllIconsKeys.Actions.More,
+                    label = stringResource("action.image.more"),
+                    enabled = true,
+                    onClick = { menuOpen = true },
+                )
+                if (menuOpen) {
+                    PopupMenu(
+                        onDismissRequest = {
+                            menuOpen = false
+                            true
+                        },
+                        horizontalAlignment = Alignment.End,
+                    ) {
+                        selectableItem(
+                            selected = false,
+                            onClick = {
+                                menuOpen = false
+                                BrowserUtil.browse(call.request.url)
+                            },
+                        ) {
+                            Text(stringResource("action.image.openInBrowser"))
+                        }
+                        selectableItem(
+                            selected = false,
+                            onClick = {
+                                menuOpen = false
+                                scope.launch { clipboard.setClipEntry(ClipEntry(StringSelection(call.request.url))) }
+                            },
+                        ) {
+                            Text(stringResource("action.image.copyUrl"))
+                        }
+                    }
                 }
             }
         }
@@ -186,6 +220,19 @@ fun ImagePreviewPane(
             }
         }
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ToolbarIcon(key: IconKey, label: String, enabled: Boolean, onClick: () -> Unit) {
+    IconActionButton(
+        key = key,
+        contentDescription = label,
+        onClick = onClick,
+        enabled = enabled,
+        focusable = false,
+        tooltip = { Text(label) },
+    )
 }
 
 @Composable
