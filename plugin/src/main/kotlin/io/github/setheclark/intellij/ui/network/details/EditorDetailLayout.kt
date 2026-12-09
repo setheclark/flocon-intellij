@@ -43,6 +43,7 @@ import io.github.setheclark.intellij.flocon.network.NetworkRequest
 import io.github.setheclark.intellij.flocon.network.NetworkResponse
 import io.github.setheclark.intellij.graphql.GraphQlGoToDeclaration
 import io.github.setheclark.intellij.graphql.GraphQlOperationRef
+import io.github.setheclark.intellij.image.ImageLoadResult
 import io.github.setheclark.intellij.network.BodyType
 import io.github.setheclark.intellij.settings.NetworkStorageSettingsState
 import io.github.setheclark.intellij.stringResource
@@ -50,6 +51,7 @@ import io.github.setheclark.intellij.ui.LocalProject
 import io.github.setheclark.intellij.ui.network.details.common.HeadersTable
 import io.github.setheclark.intellij.ui.network.details.common.KeyValueRow
 import io.github.setheclark.intellij.ui.network.details.common.rememberMaxKeyWidth
+import io.github.setheclark.intellij.ui.network.list.formatSize
 import io.github.setheclark.intellij.util.buildCurlCommand
 import io.github.setheclark.intellij.util.parseQueryParameters
 import kotlinx.coroutines.FlowPreview
@@ -91,6 +93,7 @@ fun EditorDetailLayout(
 
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    val imageLoad = if (call.isImageCall) rememberImageLoad(call) else null
 
     Column(modifier = modifier.fillMaxSize()) {
         CallDetailStatusBar(
@@ -115,6 +118,7 @@ fun EditorDetailLayout(
                 ) {
                     EditorLeftPanel(
                         call = call,
+                        imageLoad = imageLoad,
                         onCollapse = { isLeftPanelCollapsed = true },
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -133,7 +137,11 @@ fun EditorDetailLayout(
 
             // Body pane
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                BodyPane(call = call, loadBody = loadBody, loadBodyTypes = loadBodyTypes, modifier = Modifier.fillMaxSize())
+                if (imageLoad != null) {
+                    ImagePreviewPane(call = call, load = imageLoad, modifier = Modifier.fillMaxSize())
+                } else {
+                    BodyPane(call = call, loadBody = loadBody, loadBodyTypes = loadBodyTypes, modifier = Modifier.fillMaxSize())
+                }
             }
         }
     }
@@ -191,6 +199,7 @@ private fun PanelDivider(
 @Composable
 private fun EditorLeftPanel(
     call: NetworkCallEntity,
+    imageLoad: ImageLoad?,
     onCollapse: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -210,6 +219,11 @@ private fun EditorLeftPanel(
     val urlLabel = stringResource("label.detail.url")
     val startTimeLabel = stringResource("label.overview.startTime")
     val generalKeyWidth = rememberMaxKeyWidth(listOf(urlLabel, startTimeLabel))
+    val imageDimensionsLabel = stringResource("label.image.dimensions")
+    val imageFileSizeLabel = stringResource("label.image.fileSize")
+    val imageFormatLabel = stringResource("label.image.format")
+    val imageKeyWidth = rememberMaxKeyWidth(listOf(imageDimensionsLabel, imageFileSizeLabel, imageFormatLabel))
+    val unknown = stringResource("label.image.unknown")
     val queryKeyWidth = rememberMaxKeyWidth(sortedQueryParams.map { it.key })
     val graphqlType = call.request.type as? NetworkRequest.Type.GraphQl
     val graphqlKeys = remember(graphqlType) {
@@ -224,7 +238,7 @@ private fun EditorLeftPanel(
     }
     val graphqlKeyWidth = rememberMaxKeyWidth(graphqlKeys)
 
-    var expandedSection by remember(call.callId) { mutableStateOf<String?>("general") }
+    var expandedSection by remember(call.callId) { mutableStateOf<String?>(if (imageLoad != null) "image" else "general") }
     var resolvedOperationType by remember(call.callId) { mutableStateOf<String?>(null) }
     val project = LocalProject.current
     fun toggle(key: String) {
@@ -242,6 +256,40 @@ private fun EditorLeftPanel(
                 Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
                     KeyValueRow(key = urlLabel, value = java.net.URLDecoder.decode(call.request.url, "UTF-8"), keyWidth = generalKeyWidth)
                     KeyValueRow(key = startTimeLabel, value = startTimeText, keyWidth = generalKeyWidth)
+                }
+            }
+
+            // Image section (only for image calls)
+            if (imageLoad != null) {
+                val success = call.response as? NetworkResponse.Success
+                val loaded = imageLoad.result as? ImageLoadResult.Loaded
+                val metadata = success?.imageMetadata
+                CollapsibleSection(
+                    title = stringResource("section.image"),
+                    expanded = expandedSection == "image",
+                    onToggle = { toggle("image") },
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                        KeyValueRow(
+                            key = imageDimensionsLabel,
+                            value = when {
+                                loaded != null -> "${loaded.width} \u00d7 ${loaded.height}"
+                                metadata != null -> "${metadata.width} \u00d7 ${metadata.height}"
+                                else -> unknown
+                            },
+                            keyWidth = imageKeyWidth,
+                        )
+                        KeyValueRow(
+                            key = imageFileSizeLabel,
+                            value = formatSize(metadata?.sizeBytes ?: success?.size),
+                            keyWidth = imageKeyWidth,
+                        )
+                        KeyValueRow(
+                            key = imageFormatLabel,
+                            value = metadata?.format ?: imageFormat(call) ?: unknown,
+                            keyWidth = imageKeyWidth,
+                        )
+                    }
                 }
             }
 

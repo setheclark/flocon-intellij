@@ -1,0 +1,184 @@
+@file:OptIn(ExperimentalComposeUiApi::class)
+
+package io.github.setheclark.intellij.ui.network.details
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.unit.dp
+import com.intellij.ide.BrowserUtil
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.fileChooser.FileChooserFactory
+import com.intellij.openapi.fileChooser.FileSaverDescriptor
+import com.intellij.openapi.project.Project
+import io.github.setheclark.intellij.PluginBundle
+import io.github.setheclark.intellij.flocon.network.NetworkCallEntity
+import io.github.setheclark.intellij.flocon.network.NetworkResponse
+import io.github.setheclark.intellij.image.ImageLoadResult
+import io.github.setheclark.intellij.image.ImageLoadingService
+import io.github.setheclark.intellij.stringResource
+import io.github.setheclark.intellij.ui.LocalProject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jetbrains.jewel.foundation.theme.JewelTheme
+import org.jetbrains.jewel.ui.Orientation
+import org.jetbrains.jewel.ui.component.Divider
+import org.jetbrains.jewel.ui.component.OutlinedButton
+import org.jetbrains.jewel.ui.component.Text
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
+import java.awt.datatransfer.Transferable
+import java.awt.datatransfer.UnsupportedFlavorException
+import java.awt.Image as AwtImage
+
+/** Whether the device flagged the call's response as an image, which it never sends the bytes of. */
+val NetworkCallEntity.isImageCall: Boolean
+    get() = (response as? NetworkResponse.Success)?.isImage == true
+
+/** The state of one image's load: [result] is null while it is loading. */
+@Stable
+class ImageLoad(val result: ImageLoadResult?, val retry: () -> Unit)
+
+/** Loads the image of [call] when the call is shown, and again on [ImageLoad.retry]. */
+@Composable
+fun rememberImageLoad(call: NetworkCallEntity): ImageLoad {
+    var attempt by remember(call.callId) { mutableIntStateOf(0) }
+    val url = call.request.url
+    val headers = call.request.headers
+    val result by produceState<ImageLoadResult?>(initialValue = null, call.callId, url, attempt) {
+        value = null
+        value = ImageLoadingService.getInstance().load(url, headers)
+    }
+    return remember(result) { ImageLoad(result, retry = { attempt++ }) }
+}
+
+@Composable
+fun ImagePreviewPane(
+    call: NetworkCallEntity,
+    load: ImageLoad,
+    modifier: Modifier = Modifier,
+) {
+    val project = LocalProject.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val loaded = load.result as? ImageLoadResult.Loaded
+
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(onClick = { BrowserUtil.browse(call.request.url) }) {
+                Text(stringResource("action.image.openInBrowser"))
+            }
+            OutlinedButton(onClick = {
+                scope.launch { clipboard.setClipEntry(ClipEntry(StringSelection(call.request.url))) }
+            }) {
+                Text(stringResource("action.image.copyUrl"))
+            }
+            OutlinedButton(
+                enabled = loaded != null,
+                onClick = {
+                    loaded?.let { scope.launch { clipboard.setClipEntry(ClipEntry(ImageTransferable(it.bitmap.toAwtImage()))) } }
+                },
+            ) {
+                Text(stringResource("action.image.copyImage"))
+            }
+            OutlinedButton(
+                enabled = loaded != null,
+                onClick = { scope.launch { saveImage(project, call) } },
+            ) {
+                Text(stringResource("action.image.save"))
+            }
+        }
+        Divider(orientation = Orientation.Horizontal, modifier = Modifier.fillMaxWidth())
+
+        Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+            when (val result = load.result) {
+                null -> Text(stringResource("label.image.loading"), color = JewelTheme.globalColors.text.info)
+
+                is ImageLoadResult.Loaded -> Image(
+                    bitmap = result.bitmap,
+                    contentDescription = call.name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                is ImageLoadResult.Failed -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(result.reason.message(), color = JewelTheme.globalColors.text.info)
+                    OutlinedButton(onClick = load.retry) { Text(stringResource("action.image.retry")) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImageLoadResult.Reason.message(): String = when (this) {
+    is ImageLoadResult.Reason.Http -> stringResource("label.image.failed.http", code)
+    is ImageLoadResult.Reason.Other -> stringResource("label.image.failed.other", message)
+}
+
+/** Asks where to save the image, then writes the downloaded bytes there. */
+private suspend fun saveImage(project: Project, call: NetworkCallEntity) {
+    val bytes = ImageLoadingService.getInstance().bytes(call.request.url, call.request.headers) ?: return
+    val target = withContext(Dispatchers.EDT) {
+        val descriptor = FileSaverDescriptor(
+            PluginBundle.message("dialog.image.save.title"),
+            PluginBundle.message("dialog.image.save.description"),
+        )
+        FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project).save(suggestedFileName(call))
+    } ?: return
+    withContext(Dispatchers.IO) { target.file.writeBytes(bytes) }
+}
+
+private fun suggestedFileName(call: NetworkCallEntity): String {
+    val fromUrl = call.request.url.substringBefore('?').substringBefore('#').substringAfterLast('/')
+    if (fromUrl.contains('.')) return fromUrl
+    val extension = imageFormat(call)?.takeIf { it.all(Char::isLetterOrDigit) }
+    return "image" + (extension?.let { ".$it" } ?: "")
+}
+
+/** The format named by the response's content type, such as `png` for `image/png`. */
+fun imageFormat(call: NetworkCallEntity): String? =
+    (call.response as? NetworkResponse.Success)?.contentType
+        ?.substringBefore(';')?.trim()
+        ?.takeIf { it.startsWith("image/", ignoreCase = true) }
+        ?.substringAfter('/')
+        ?.substringBefore('+')
+        ?.lowercase()
+        ?.takeIf { it.isNotEmpty() }
+
+private class ImageTransferable(private val image: AwtImage) : Transferable {
+    override fun getTransferDataFlavors(): Array<DataFlavor> = arrayOf(DataFlavor.imageFlavor)
+
+    override fun isDataFlavorSupported(flavor: DataFlavor): Boolean = flavor == DataFlavor.imageFlavor
+
+    override fun getTransferData(flavor: DataFlavor): Any =
+        if (isDataFlavorSupported(flavor)) image else throw UnsupportedFlavorException(flavor)
+}

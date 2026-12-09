@@ -44,6 +44,7 @@ dependencies {
         pluginVerifier()
         @Suppress("UnstableApiUsage")
         composeUI()
+        bundledModule("intellij.libraries.coil")
 
         testFramework(TestFrameworkType.Platform)
     }

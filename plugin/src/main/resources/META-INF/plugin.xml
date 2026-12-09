@@ -31,6 +31,7 @@ Network traffic inspector for Android apps using the Flocon SDK.
         <module name="intellij.platform.jewel.ideLafBridge"/>
         <module name="intellij.libraries.compose.foundation.desktop"/>
         <module name="intellij.libraries.skiko"/>
+        <module name="intellij.libraries.coil"/>
     </dependencies>
 
     <extensions defaultExtensionNs="com.intellij">
