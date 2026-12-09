@@ -36,6 +36,7 @@ fun NetworkInspectorContent(
         NetworkFilterPanel(
             viewModel = uiGraph.networkFilterViewModel,
             devices = toolWindowState.devices,
+            hiddenCategories = state.filter.hiddenCategories,
             onToolWindowIntent = { uiGraph.toolWindowViewModel.dispatch(it) },
         )
         Row(modifier = Modifier.fillMaxSize()) {

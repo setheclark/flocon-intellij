@@ -47,6 +47,9 @@ Network traffic inspector for Android apps using the Flocon SDK.
         <applicationService
                 serviceImplementation="io.github.setheclark.intellij.settings.NetworkStorageSettingsState"/>
 
+        <projectService
+                serviceImplementation="io.github.setheclark.intellij.settings.NetworkFilterProjectState"/>
+
         <applicationConfigurable
                 parentId="tools"
                 id="io.github.setheclark.flocon_plugin.networkHistory"

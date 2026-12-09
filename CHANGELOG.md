@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Image requests are marked in the call list and details, and a type filter (HTTP, GraphQL, gRPC, Images) lets you hide or isolate them; the choice is remembered per project
+
 ## [0.4.0] - 2026-11-16
 
 ### Changed

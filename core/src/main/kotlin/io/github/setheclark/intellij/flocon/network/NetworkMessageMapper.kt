@@ -96,6 +96,7 @@ class NetworkMessageMapper(
                 size = responseSize,
                 contentType = responseContentType,
                 statusCode = responseHttpCode,
+                isImage = isImage,
             )
         }
 

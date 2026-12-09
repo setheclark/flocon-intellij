@@ -16,7 +16,7 @@ import javax.sql.DataSource
  * Version of the history database layout. Bump it with every change to `NetworkCall.sq`.
  * History is a cache, so a mismatch drops and recreates the database instead of migrating it.
  */
-internal const val NETWORK_HISTORY_SCHEMA_VERSION = 4
+internal const val NETWORK_HISTORY_SCHEMA_VERSION = 5
 
 internal class OpenedHistoryDatabase(val database: NetworkHistoryDatabase, val driver: SqlDriver, val dataSource: DataSource)
 

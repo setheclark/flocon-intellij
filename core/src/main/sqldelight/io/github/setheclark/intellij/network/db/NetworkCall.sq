@@ -27,7 +27,14 @@ CREATE TABLE network_call (
     response_size INTEGER,
     response_content_type TEXT,
     response_status_code INTEGER,
-    response_issue TEXT
+    response_issue TEXT,
+    -- 1 when the device flagged the response as an image (its bytes are never sent), 0 otherwise
+    response_is_image INTEGER NOT NULL DEFAULT 0,
+    -- Set the first time the IDE loads the image, so they outlive the cached bytes
+    image_width INTEGER,
+    image_height INTEGER,
+    image_size_bytes INTEGER,
+    image_format TEXT
 );
 
 CREATE INDEX network_call_session ON network_call(device_id, package_name, app_instance, seq);
@@ -57,8 +64,9 @@ INSERT OR REPLACE INTO network_call(
     request_url, request_method, request_headers, request_size, request_type,
     graphql_persisted, graphql_query, graphql_operation_name, graphql_operation_type,
     response_kind, response_duration_ms, response_headers, response_size,
-    response_content_type, response_status_code, response_issue
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+    response_content_type, response_status_code, response_issue, response_is_image,
+    image_width, image_height, image_size_bytes, image_format
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateResponse:
 UPDATE network_call SET
@@ -68,7 +76,8 @@ UPDATE network_call SET
     response_size = ?,
     response_content_type = ?,
     response_status_code = ?,
-    response_issue = ?
+    response_issue = ?,
+    response_is_image = ?
 WHERE call_id = ?;
 
 callExists:

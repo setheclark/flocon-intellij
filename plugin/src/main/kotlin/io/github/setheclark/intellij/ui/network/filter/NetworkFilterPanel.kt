@@ -12,6 +12,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.setheclark.intellij.flocon.network.NetworkCallCategory
 import io.github.setheclark.intellij.stringResource
 import io.github.setheclark.intellij.ui.toolwindow.DeviceAppPicker
 import io.github.setheclark.intellij.ui.toolwindow.DevicesRenderModel
@@ -19,6 +20,7 @@ import io.github.setheclark.intellij.ui.toolwindow.ToolWindowIntent
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.jewel.foundation.theme.JewelTheme
+import org.jetbrains.jewel.ui.component.Chip
 import org.jetbrains.jewel.ui.component.Icon
 import org.jetbrains.jewel.ui.component.IconButton
 import org.jetbrains.jewel.ui.component.Text
@@ -31,6 +33,7 @@ import org.jetbrains.jewel.ui.theme.textFieldStyle
 fun NetworkFilterPanel(
     viewModel: NetworkFilterViewModel,
     devices: DevicesRenderModel,
+    hiddenCategories: Set<NetworkCallCategory>,
     onToolWindowIntent: (ToolWindowIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -82,5 +85,21 @@ fun NetworkFilterPanel(
                 null
             },
         )
+
+        NetworkCallCategory.entries.forEach { category ->
+            Chip(
+                selected = category !in hiddenCategories,
+                onClick = { viewModel.dispatch(NetworkFilterIntent.ToggleCategory(category)) },
+            ) {
+                Text(text = stringResource(category.labelKey()))
+            }
+        }
     }
+}
+
+private fun NetworkCallCategory.labelKey(): String = when (this) {
+    NetworkCallCategory.HTTP -> "filter.category.http"
+    NetworkCallCategory.GRAPHQL -> "filter.category.graphql"
+    NetworkCallCategory.GRPC -> "filter.category.grpc"
+    NetworkCallCategory.IMAGES -> "filter.category.images"
 }

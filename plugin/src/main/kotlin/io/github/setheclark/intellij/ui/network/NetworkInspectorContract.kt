@@ -2,6 +2,7 @@ package io.github.setheclark.intellij.ui.network
 
 import androidx.compose.runtime.Immutable
 import io.github.setheclark.intellij.domain.models.NetworkFilter
+import io.github.setheclark.intellij.flocon.network.NetworkCallCategory
 import io.github.setheclark.intellij.ui.network.list.NetworkCallListColumn
 
 @Immutable
@@ -19,6 +20,7 @@ sealed interface NetworkInspectorIntent {
 
     // Filtering
     data class UpdateFilter(val filter: String) : NetworkInspectorIntent
+    data class ToggleCategory(val category: NetworkCallCategory) : NetworkInspectorIntent
 
     // List actions
     data object ClearHistory : NetworkInspectorIntent
