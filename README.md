@@ -21,6 +21,7 @@ IntelliJ IDEA plugin for real-time network inspection of Android applications us
 - **Multi-Device Support**: Monitor multiple connected Android devices simultaneously
 - **Search and Filter**: Quickly find specific network calls by URL, method, headers, or request/response body
 - **Persistent History**: Calls and their full bodies survive IDE and app restarts
+- **Image Requests**: See the images your app loads, with their dimensions and size, and hide or isolate them with the type filter
 
 ---
 
@@ -41,7 +42,7 @@ Inspect detailed request and response information including headers, query param
 ## Requirements
 
 ### Plugin Requirements
-- **IntelliJ IDEA**: 2026.2 or later (Community or Ultimate Edition)
+- **IntelliJ IDEA**: 2026.2 or later (Community or Ultimate Edition), or Android Studio of the same platform version. Image previews need the `intellij.libraries.coil` module, which these IDEs ship
 - **JDK**: 21 or later
 
 ### Android App Requirements
@@ -168,6 +169,22 @@ When you select a network call, the detail panel shows:
 
 - **Device Selector**: Choose which device/app to monitor
 - **Search**: Filter calls by URL, method, or other text
+- **Type filter**: Show or hide HTTP, GraphQL, gRPC and image calls. The choice is remembered per project
+
+---
+
+### Image Requests
+
+The Flocon SDK marks a response as an image when its content type starts with `image/`, or when your app says so with the `isImage` option of the OkHttp or Ktor integration. It never sends the image itself, so the IDE downloads the URL when you select the call.
+
+- **In the list**: An image call has an image icon in the Name column. Once you have opened its image, the list shows the image itself as a thumbnail. The list never downloads anything: a call you have not opened keeps its icon.
+- **In the details**: The image replaces the body pane. The left panel has an Image section with the dimensions, the file size and the format. They are remembered with the call, also after the cache dropped the image.
+- **Toolbar**: Open full size (in the IDE's image editor, when the Images plugin is enabled), Copy image and Save, and a **More** menu with Open in browser and Copy URL.
+- **Formats**: PNG, JPEG, WebP and GIF (shown as a still image). An image the IDE cannot decode, such as an SVG, shows an error with a Retry button.
+- **The IDE requests the URL again**: The server sees one more request for each image you open, from your machine. The call's request headers are replayed, except the transport ones (`Host`, `Connection`, `Content-Length`, `Transfer-Encoding`, `Accept-Encoding`), and the method is always `GET`. `Authorization` and `Cookie` are only sent to the host of the original URL, also after a redirect. The IDE's proxy and certificate settings apply. Signed or expired URLs, and hosts only the device can reach, may fail to load; the preview then shows the status or the error.
+- **Where images are cached**: Next to the history database, in the IDE system directory (`io.github.setheclark.flocon_plugin/image-cache`). Images are stored as downloaded, unredacted. A cached image is served whatever its cache headers say. With persistence off they are only kept in memory.
+- **Retention**: The cache stays within a maximum size (default 256 MB, the least recently used images go first) and a maximum age (default 7 days, counted from the download and checked the first time an image is loaded after the IDE starts). **Clear history** does not remove cached images.
+- **Settings**: The **Image cache** group in **Settings → Tools → Network Inspector** has the maximum size, the maximum age and a **Clear image cache** button. Both limits apply after the IDE restarts, and follow the persistence checkbox.
 
 ---
 
@@ -192,7 +209,7 @@ Network calls and their full request and response bodies are stored in an embedd
 - **Stored unredacted**: Headers and bodies are written to disk exactly as the device sent them, including tokens and personal data. Treat the database file as sensitive.
 - **If the database cannot be opened**: The plugin deletes and recreates it once. If that fails too, it keeps history in memory only (the latest 1000 calls, bodies truncated at 1 MB) and shows a warning banner that history will not survive a restart.
 - **Retention**: History stays within a maximum database size (default 1 GB) and a maximum age (default 7 days). The oldest calls and their bodies are removed first, when the plugin starts, when you change a limit and every ten minutes. Calls you hid with **Clear history** are removed this way too.
-- **Settings**: **Settings → Tools → Network Inspector** has exactly three options: persist network history, maximum database size and maximum age. Turning persistence off keeps history in memory only (the latest 1000 calls, bodies truncated at 1 MB) and writes nothing to the database. Persistence applies after the IDE restarts; the limits apply immediately.
+- **Settings**: **Settings → Tools → Network Inspector** has three history options: persist network history, maximum database size and maximum age (the image cache has its own group, see [Image Requests](#image-requests)). Turning persistence off keeps history in memory only (the latest 1000 calls, bodies truncated at 1 MB) and writes nothing to the database. Persistence applies after the IDE restarts; the limits apply immediately.
 
 ---
 

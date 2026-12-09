@@ -96,6 +96,7 @@ class NetworkCallListViewModel(
             graphQl = (request.type as? NetworkRequest.Type.GraphQl)?.let {
                 GraphQlOperationRef(operationName = it.operationName, operationType = it.operationType)
             },
+            isImage = (response as? NetworkResponse.Success)?.isImage == true,
         )
     }
 }

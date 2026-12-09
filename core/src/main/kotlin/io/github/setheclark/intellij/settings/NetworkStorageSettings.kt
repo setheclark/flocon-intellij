@@ -31,14 +31,30 @@ data class NetworkStorageSettings(
      * Calls received longer ago than this many days are purged.
      */
     val maxAgeDays: Int = DEFAULT_MAX_AGE_DAYS,
+
+    /**
+     * Largest the cache of downloaded images may grow, in megabytes. Read once at startup, like [persistHistory].
+     */
+    val imageCacheMaxSizeMb: Int = DEFAULT_IMAGE_CACHE_MAX_SIZE_MB,
+
+    /**
+     * Cached images downloaded longer ago than this many days are purged. Read once at startup.
+     */
+    val imageCacheMaxAgeDays: Int = DEFAULT_IMAGE_CACHE_MAX_AGE_DAYS,
 ) {
     val maxDatabaseSizeBytes: Long get() = maxDatabaseSizeMb.toLong() * BYTES_PER_MB
 
     val maxAgeMillis: Long get() = maxAgeDays.toLong() * MILLIS_PER_DAY
 
+    val imageCacheMaxSizeBytes: Long get() = imageCacheMaxSizeMb.toLong() * BYTES_PER_MB
+
+    val imageCacheMaxAgeMillis: Long get() = imageCacheMaxAgeDays.toLong() * MILLIS_PER_DAY
+
     companion object {
         const val DEFAULT_MAX_DATABASE_SIZE_MB = 1024
         const val DEFAULT_MAX_AGE_DAYS = 7
+        const val DEFAULT_IMAGE_CACHE_MAX_SIZE_MB = 256
+        const val DEFAULT_IMAGE_CACHE_MAX_AGE_DAYS = 7
 
         private const val BYTES_PER_MB = 1024L * 1024L
         private const val MILLIS_PER_DAY = 24L * 60L * 60L * 1000L

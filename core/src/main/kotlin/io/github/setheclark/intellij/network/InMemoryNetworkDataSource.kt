@@ -2,6 +2,7 @@ package io.github.setheclark.intellij.network
 
 import co.touchlab.kermit.Logger
 import io.github.setheclark.intellij.flocon.network.BodyContent
+import io.github.setheclark.intellij.flocon.network.ImageMetadata
 import io.github.setheclark.intellij.flocon.network.NetworkCallEntity
 import io.github.setheclark.intellij.flocon.network.NetworkResponse
 import io.github.setheclark.intellij.util.withPluginTag
@@ -83,6 +84,18 @@ class InMemoryNetworkDataSource(
             calls.update { currentMap ->
                 val updated = LinkedHashMap(currentMap)
                 updated[entity.callId] = storedCall
+                updated
+            }
+        }
+    }
+
+    override suspend fun updateImageMetadata(callId: String, metadata: ImageMetadata) {
+        mutex.withLock {
+            val current = calls.value[callId] ?: return
+            val response = (current.entity.response as? NetworkResponse.Success)?.takeIf { it.isImage } ?: return
+            calls.update { currentMap ->
+                val updated = LinkedHashMap(currentMap)
+                updated[callId] = current.copy(entity = current.entity.copy(response = response.copy(imageMetadata = metadata)))
                 updated
             }
         }

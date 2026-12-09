@@ -59,6 +59,7 @@ fun CallDetailStatusBar(
     val isPending = call.response == null
     val isGrpc = call.request.type is NetworkRequest.Type.Grpc
     val isGraphQl = call.request.type is NetworkRequest.Type.GraphQl
+    val isImage = (call.response as? NetworkResponse.Success)?.isImage == true
 
     val statusText = when (val r = call.response) {
         is NetworkResponse.Success -> r.statusCode?.toString() ?: stringResource("label.statusSuccess")
@@ -108,6 +109,7 @@ fun CallDetailStatusBar(
         when {
             isGrpc -> Badge(stringResource("badge.grpc"), isDark)
             isGraphQl -> Badge(stringResource("badge.graphql"), isDark)
+            isImage -> Badge(stringResource("badge.image"), isDark)
         }
 
         // Call name (takes remaining space)

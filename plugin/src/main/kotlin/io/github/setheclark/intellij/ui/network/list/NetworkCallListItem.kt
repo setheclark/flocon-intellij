@@ -14,4 +14,5 @@ data class NetworkCallListItem(
     val duration: Double?,
     val size: Long?,
     val graphQl: GraphQlOperationRef?,
+    val isImage: Boolean,
 )

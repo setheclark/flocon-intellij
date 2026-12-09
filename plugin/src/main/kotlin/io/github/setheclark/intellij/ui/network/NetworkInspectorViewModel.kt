@@ -1,11 +1,14 @@
 package io.github.setheclark.intellij.ui.network
 
 import co.touchlab.kermit.Logger
+import com.intellij.openapi.project.Project
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.openflocon.domain.device.usecase.ObserveCurrentDeviceIdAndPackageNameUseCase
 import io.github.setheclark.intellij.di.ProjectScope
 import io.github.setheclark.intellij.di.ViewModelCoroutineScope
+import io.github.setheclark.intellij.domain.models.NetworkFilter
+import io.github.setheclark.intellij.settings.NetworkFilterProjectState
 import io.github.setheclark.intellij.settings.NetworkStorageSettingsProvider
 import io.github.setheclark.intellij.settings.updateSettings
 import io.github.setheclark.intellij.ui.network.list.NetworkCallListColumn
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 
 @Inject
@@ -35,12 +39,15 @@ class NetworkInspectorViewModel(
     private val observeCurrentDeviceIdAndPackageNameUseCase: ObserveCurrentDeviceIdAndPackageNameUseCase,
     private val observeCurrentAppInstanceUseCase: ObserveCurrentAppInstanceUseCase,
     private val settingsProvider: NetworkStorageSettingsProvider,
+    project: Project,
 ) {
     private val log = Logger.withPluginTag("NetworkInspectorViewModel")
 
+    private val filterState = NetworkFilterProjectState.getInstance(project)
     private val initialSettings = settingsProvider.settings.value
     private val _state = MutableStateFlow(
         NetworkInspectorState(
+            filter = NetworkFilter(hiddenCategories = filterState.readHiddenCategories()),
             visibleColumns = computeVisibleColumns(initialSettings.hiddenColumns),
             columnWidths = initialSettings.columnWidths,
         ),
@@ -64,6 +71,11 @@ class NetworkInspectorViewModel(
 
             is NetworkInspectorIntent.UpdateFilter -> {
                 _state.update { it.copy(filter = it.filter.copy(searchText = intent.filter)) }
+            }
+
+            is NetworkInspectorIntent.ToggleCategory -> {
+                val filter = _state.updateAndGet { it.copy(filter = it.filter.toggleCategory(intent.category)) }.filter
+                filterState.writeHiddenCategories(filter.hiddenCategories)
             }
 
             is NetworkInspectorIntent.ClearHistory -> {

@@ -4,6 +4,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import io.github.setheclark.intellij.flocon.network.BodyContent
+import io.github.setheclark.intellij.flocon.network.ImageMetadata
 import io.github.setheclark.intellij.flocon.network.NetworkCallEntity
 import io.github.setheclark.intellij.flocon.network.NetworkRequest
 import io.github.setheclark.intellij.flocon.network.NetworkResponse
@@ -77,6 +78,20 @@ class SqlNetworkDataSource internal constructor(
                     queries.deleteBody(entity.callId, BODY_RESPONSE)
                     responseBody?.let { queries.insertBody(entity.callId, BODY_RESPONSE, it) }
                 }
+            }
+        }
+    }
+
+    override suspend fun updateImageMetadata(callId: String, metadata: ImageMetadata) {
+        withContext(dispatcher) {
+            writeMutex.withLock {
+                queries.updateImageMetadata(
+                    image_width = metadata.width.toLong(),
+                    image_height = metadata.height.toLong(),
+                    image_size_bytes = metadata.sizeBytes,
+                    image_format = metadata.format,
+                    call_id = callId,
+                )
             }
         }
     }
@@ -219,8 +234,16 @@ class SqlNetworkDataSource internal constructor(
             response_content_type = (response as? NetworkResponse.Success)?.contentType,
             response_status_code = (response as? NetworkResponse.Success)?.statusCode?.toLong(),
             response_issue = (response as? NetworkResponse.Failure)?.issue,
+            response_is_image = if ((response as? NetworkResponse.Success)?.isImage == true) 1L else 0L,
+            image_width = imageMetadata?.width?.toLong(),
+            image_height = imageMetadata?.height?.toLong(),
+            image_size_bytes = imageMetadata?.sizeBytes,
+            image_format = imageMetadata?.format,
         )
     }
+
+    private val NetworkCallEntity.imageMetadata: ImageMetadata?
+        get() = (response as? NetworkResponse.Success)?.imageMetadata
 
     private fun NetworkCallEntity.updateResponseRow() {
         val success = response as? NetworkResponse.Success
@@ -232,6 +255,7 @@ class SqlNetworkDataSource internal constructor(
             response_content_type = success?.contentType,
             response_status_code = success?.statusCode?.toLong(),
             response_issue = (response as? NetworkResponse.Failure)?.issue,
+            response_is_image = if (success?.isImage == true) 1L else 0L,
             call_id = callId,
         )
     }
@@ -280,6 +304,15 @@ class SqlNetworkDataSource internal constructor(
                     size = response_size,
                     contentType = response_content_type,
                     statusCode = response_status_code?.toInt(),
+                    isImage = response_is_image == 1L,
+                    imageMetadata = image_width?.let { width ->
+                        ImageMetadata(
+                            width = width.toInt(),
+                            height = image_height?.toInt() ?: 0,
+                            sizeBytes = image_size_bytes ?: 0L,
+                            format = image_format,
+                        )
+                    },
                 )
 
                 RESPONSE_FAILURE -> NetworkResponse.Failure(

@@ -2,6 +2,7 @@ package io.github.setheclark.intellij.ui.network.list
 
 import androidx.compose.foundation.ContextMenuArea
 import androidx.compose.foundation.ContextMenuItem
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -12,10 +13,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +32,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -39,23 +43,28 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.setheclark.intellij.PluginBundle
 import io.github.setheclark.intellij.graphql.GraphQlGoToDeclaration
+import io.github.setheclark.intellij.stringResource
 import io.github.setheclark.intellij.ui.LocalProject
+import io.github.setheclark.intellij.ui.network.details.rememberCachedImage
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.Orientation
 import org.jetbrains.jewel.ui.component.Divider
+import org.jetbrains.jewel.ui.component.Icon
 import org.jetbrains.jewel.ui.component.ListItemState
 import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.component.VerticallyScrollableContainer
 import org.jetbrains.jewel.ui.component.styling.LocalSelectableLazyColumnStyle
+import org.jetbrains.jewel.ui.icons.AllIconsKeys
 
 @Composable
 fun NetworkCallList(
@@ -238,13 +247,36 @@ private fun CallListRow(
                 val text = col.formatForDisplay(call)
                 val color = if (!isSelected) col.colorForDisplay(call, isDark) ?: contentColor else contentColor
                 val widthModifier = if (isLast) Modifier.weight(1f) else Modifier.width(columnWidths[index].dp)
-                Text(
-                    text = text,
-                    color = color,
+                Row(
                     modifier = widthModifier.padding(start = 2.dp, end = 4.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (col == NetworkCallListColumn.NAME && call.isImage) {
+                        // The image itself once it has been opened, otherwise an icon.
+                        val thumbnail = rememberCachedImage(call.url)
+                        if (thumbnail != null) {
+                            Image(
+                                bitmap = thumbnail,
+                                contentDescription = stringResource("badge.image"),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.padding(end = 4.dp).size(16.dp).clip(RoundedCornerShape(2.dp)),
+                            )
+                        } else {
+                            Icon(
+                                key = AllIconsKeys.FileTypes.Image,
+                                contentDescription = stringResource("badge.image"),
+                                modifier = Modifier.padding(end = 4.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = text,
+                        color = color,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (!isLast) {
                     Spacer(Modifier.width(4.dp))
                 }

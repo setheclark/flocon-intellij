@@ -6,6 +6,7 @@ import io.github.setheclark.intellij.domain.models.NetworkFilter
 import io.github.setheclark.intellij.flocon.network.NetworkCallEntity
 import io.github.setheclark.intellij.flocon.network.NetworkRepository
 import io.github.setheclark.intellij.flocon.network.NetworkResponse
+import io.github.setheclark.intellij.flocon.network.category
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -64,6 +65,9 @@ private fun List<NetworkCallEntity>.applyFilter(
             return@filter false
         }
     }
+
+    // Category filter
+    if (call.category in filter.hiddenCategories) return@filter false
 
     true
 }

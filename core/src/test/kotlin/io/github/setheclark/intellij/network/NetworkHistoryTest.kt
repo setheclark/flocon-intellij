@@ -10,10 +10,13 @@ import io.github.setheclark.intellij.fakes.FakeNetworkStorageSettingsProvider
 import io.github.setheclark.intellij.fakes.FakeServer
 import io.github.setheclark.intellij.flocon.messages.MessageRemoteDataSourceImpl
 import io.github.setheclark.intellij.flocon.network.BodyContent
+import io.github.setheclark.intellij.flocon.network.ImageMetadata
+import io.github.setheclark.intellij.flocon.network.NetworkCallCategory
 import io.github.setheclark.intellij.flocon.network.NetworkCallEntity
 import io.github.setheclark.intellij.flocon.network.NetworkMessageMapper
 import io.github.setheclark.intellij.flocon.network.NetworkRepositoryImpl
 import io.github.setheclark.intellij.flocon.network.NetworkResponse
+import io.github.setheclark.intellij.flocon.network.category
 import io.github.setheclark.intellij.server.MessageServerStatusDataSource
 import io.github.setheclark.intellij.settings.NetworkStorageSettings
 import io.github.setheclark.intellij.ui.network.usecase.ObserveFilteredNetworkRequestsUseCase
@@ -235,6 +238,80 @@ class NetworkHistoryTest {
         h.awaitSession { it.size == 2 && it.all { c -> c.response != null } }
 
         h.search("needle") shouldBe listOf("req")
+    }
+
+    @Test
+    fun `an image flag and its metadata survive a restart and put the call in the images category`() = runBlocking<Unit> {
+        val first = harness()
+        first.sendCall("pic", appInstance = 1, isImage = true)
+        first.sendCall("api", appInstance = 1)
+        first.awaitSession { it.size == 2 && it.all { c -> c.response != null } }
+        val metadata = ImageMetadata(width = 640, height = 480, sizeBytes = 51_200, format = "webp")
+        first.repository.saveImageMetadata("pic", metadata)
+        first.repository.saveImageMetadata("api", metadata) // not an image call: nothing to describe
+        first.repository.saveImageMetadata("unknown", metadata)
+        first.close()
+
+        val second = harness()
+        val calls = second.awaitSession { it.size == 2 }.associateBy { it.callId }
+
+        calls.getValue("pic").category shouldBe NetworkCallCategory.IMAGES
+        calls.getValue("pic").response.shouldBeInstanceOf<NetworkResponse.Success>().apply {
+            isImage shouldBe true
+            imageMetadata shouldBe metadata
+        }
+        calls.getValue("api").category shouldBe NetworkCallCategory.HTTP
+        calls.getValue("api").response.shouldBeInstanceOf<NetworkResponse.Success>().apply {
+            isImage shouldBe false
+            imageMetadata shouldBe null
+        }
+    }
+
+    @Test
+    fun `memory-only history keeps image metadata too`() = runBlocking<Unit> {
+        val h = harness(unopenableFile())
+        h.sendCall("pic", appInstance = 1, isImage = true)
+        h.awaitSession { it.singleOrNull()?.response != null }
+        val metadata = ImageMetadata(width = 64, height = 32, sizeBytes = 1_024, format = "png")
+
+        h.repository.saveImageMetadata("pic", metadata)
+        h.repository.saveImageMetadata("unknown", metadata)
+
+        h.awaitSession { (it.single().response as? NetworkResponse.Success)?.imageMetadata == metadata }
+    }
+
+    @Test
+    fun `hiding a category removes its calls from the list and showing it brings them back`() = runBlocking<Unit> {
+        val h = harness()
+        h.sendCall("pic", appInstance = 1, isImage = true)
+        h.sendCall("api", appInstance = 1)
+        h.awaitSession { it.size == 2 && it.all { c -> c.response != null } }
+
+        h.list(NetworkFilter()).toSet() shouldBe setOf("pic", "api")
+        h.list(NetworkFilter().toggleCategory(NetworkCallCategory.IMAGES)) shouldBe listOf("api")
+        h.list(NetworkFilter().toggleCategory(NetworkCallCategory.HTTP)) shouldBe listOf("pic")
+        h.list(NetworkFilter().toggleCategory(NetworkCallCategory.IMAGES).toggleCategory(NetworkCallCategory.IMAGES))
+            .toSet() shouldBe setOf("pic", "api")
+    }
+
+    @Test
+    fun `memory-only history keeps the image flag too`() = runBlocking<Unit> {
+        val h = harness(unopenableFile())
+        h.sendCall("pic", appInstance = 1, isImage = true)
+        h.awaitSession { it.singleOrNull()?.response != null }
+
+        h.list(NetworkFilter().toggleCategory(NetworkCallCategory.IMAGES)) shouldBe emptyList()
+        h.list(NetworkFilter()) shouldBe listOf("pic")
+    }
+
+    @Test
+    fun `the last shown category cannot be hidden`() {
+        val onlyImages = NetworkCallCategory.entries
+            .filter { it != NetworkCallCategory.IMAGES }
+            .fold(NetworkFilter()) { filter, category -> filter.toggleCategory(category) }
+
+        onlyImages.hiddenCategories shouldBe NetworkCallCategory.entries.toSet() - NetworkCallCategory.IMAGES
+        onlyImages.toggleCategory(NetworkCallCategory.IMAGES) shouldBe onlyImages
     }
 
     @Test
@@ -661,6 +738,7 @@ class NetworkHistoryTest {
             responseBody: String? = null,
             withResponse: Boolean = true,
             startTime: Long = 1,
+            isImage: Boolean = false,
         ) {
             send(
                 method = Protocol.FromDevice.Network.Method.LogNetworkCallRequest,
@@ -679,7 +757,7 @@ class NetworkHistoryTest {
                 ),
             )
             if (withResponse) {
-                sendResponse(callId, responseBody, deviceId, packageName, appInstance)
+                sendResponse(callId, responseBody, deviceId, packageName, appInstance, isImage)
             }
         }
 
@@ -689,6 +767,7 @@ class NetworkHistoryTest {
             deviceId: String = DEVICE,
             packageName: String = PACKAGE,
             appInstance: Long = 1,
+            isImage: Boolean = false,
         ) {
             send(
                 method = Protocol.FromDevice.Network.Method.LogNetworkCallResponse,
@@ -703,6 +782,7 @@ class NetworkHistoryTest {
                         put("responseContentType", JsonPrimitive("application/json"))
                         put("responseHeaders", JsonObject(mapOf("Content-Type" to JsonPrimitive("application/json"))))
                         responseBody?.let { put("responseBody", JsonPrimitive(it)) }
+                        if (isImage) put("isImage", JsonPrimitive(true))
                     },
                 ),
             )
@@ -713,6 +793,13 @@ class NetworkHistoryTest {
             ObserveFilteredNetworkRequestsUseCase(repository)(
                 DeviceIdAndPackageNameDomainModel(DEVICE, PACKAGE, 0),
                 NetworkFilter(searchText = text),
+            ).first().map { it.callId }
+
+        /** Calls of the current session that pass [filter], as the UI sees them. */
+        suspend fun list(filter: NetworkFilter): List<String> =
+            ObserveFilteredNetworkRequestsUseCase(repository)(
+                DeviceIdAndPackageNameDomainModel(DEVICE, PACKAGE, 0),
+                filter,
             ).first().map { it.callId }
 
         /** Waits until the current session of the default device and app satisfies [predicate]. */

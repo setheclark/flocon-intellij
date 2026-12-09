@@ -36,6 +36,7 @@ fun DetailsContent(
         call = currentCall,
         loadBody = { type -> viewModel.loadBody(currentCall.callId, type) },
         loadBodyTypes = { viewModel.loadBodyTypes(currentCall.callId) },
+        saveImageMetadata = { viewModel.saveImageMetadata(currentCall.callId, it) },
         modifier = modifier.fillMaxSize(),
     )
 }
