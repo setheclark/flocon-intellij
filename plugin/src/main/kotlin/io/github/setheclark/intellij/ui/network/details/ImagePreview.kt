@@ -40,8 +40,10 @@ import io.github.setheclark.intellij.PluginBundle
 import io.github.setheclark.intellij.flocon.network.ImageMetadata
 import io.github.setheclark.intellij.flocon.network.NetworkCallEntity
 import io.github.setheclark.intellij.flocon.network.NetworkResponse
+import io.github.setheclark.intellij.image.FullSizeImageOpener
 import io.github.setheclark.intellij.image.ImageLoadResult
 import io.github.setheclark.intellij.image.ImageLoadingService
+import io.github.setheclark.intellij.image.imageFileName
 import io.github.setheclark.intellij.stringResource
 import io.github.setheclark.intellij.ui.LocalProject
 import kotlinx.coroutines.Dispatchers
@@ -121,6 +123,8 @@ fun ImagePreviewPane(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val loaded = load.result as? ImageLoadResult.Loaded
+    val fileName = remember(call.request.url, call.response) { imageFileName(call.request.url, imageFormat(call)) }
+    val canOpenFullSize = remember(fileName) { FullSizeImageOpener.isAvailable(fileName) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -149,6 +153,14 @@ fun ImagePreviewPane(
                 onClick = { scope.launch { saveImage(project, call) } },
             ) {
                 Text(stringResource("action.image.save"))
+            }
+            if (canOpenFullSize) {
+                OutlinedButton(
+                    enabled = loaded != null,
+                    onClick = { scope.launch { openFullSize(project, call) } },
+                ) {
+                    Text(stringResource("action.image.openFullSize"))
+                }
             }
         }
         Divider(orientation = Orientation.Horizontal, modifier = Modifier.fillMaxWidth())
@@ -182,6 +194,12 @@ private fun ImageLoadResult.Reason.message(): String = when (this) {
     is ImageLoadResult.Reason.Other -> stringResource("label.image.failed.other", message)
 }
 
+/** Opens the downloaded image in the IDE's image editor. */
+private suspend fun openFullSize(project: Project, call: NetworkCallEntity) {
+    val bytes = ImageLoadingService.getInstance().bytes(call.request.url, call.request.headers) ?: return
+    FullSizeImageOpener.open(project, imageFileName(call.request.url, imageFormat(call)), bytes)
+}
+
 /** Asks where to save the image, then writes the downloaded bytes there. */
 private suspend fun saveImage(project: Project, call: NetworkCallEntity) {
     val bytes = ImageLoadingService.getInstance().bytes(call.request.url, call.request.headers) ?: return
@@ -190,16 +208,9 @@ private suspend fun saveImage(project: Project, call: NetworkCallEntity) {
             PluginBundle.message("dialog.image.save.title"),
             PluginBundle.message("dialog.image.save.description"),
         )
-        FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project).save(suggestedFileName(call))
+        FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project).save(imageFileName(call.request.url, imageFormat(call)))
     } ?: return
     withContext(Dispatchers.IO) { target.file.writeBytes(bytes) }
-}
-
-private fun suggestedFileName(call: NetworkCallEntity): String {
-    val fromUrl = call.request.url.substringBefore('?').substringBefore('#').substringAfterLast('/')
-    if (fromUrl.contains('.')) return fromUrl
-    val extension = imageFormat(call)?.takeIf { it.all(Char::isLetterOrDigit) }
-    return "image" + (extension?.let { ".$it" } ?: "")
 }
 
 /** The format named by the response's content type, such as `png` for `image/png`. */
