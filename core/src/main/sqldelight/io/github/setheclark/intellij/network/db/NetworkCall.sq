@@ -80,6 +80,15 @@ UPDATE network_call SET
     response_is_image = ?
 WHERE call_id = ?;
 
+-- Only a call with a successful response flagged as an image has an image to describe.
+updateImageMetadata:
+UPDATE network_call SET
+    image_width = ?,
+    image_height = ?,
+    image_size_bytes = ?,
+    image_format = ?
+WHERE call_id = ? AND response_kind = 1 AND response_is_image = 1;
+
 callExists:
 SELECT EXISTS(SELECT 1 FROM network_call WHERE call_id = ?);
 

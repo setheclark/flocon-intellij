@@ -41,28 +41,41 @@ class NetworkHistoryConfigurableTest : BasePlatformTestCase() {
         assertTrue(ep.createConfigurable() is NetworkHistoryConfigurable)
     }
 
-    fun testPageShowsTheThreeHistoryOptionsWithTheirDefaultsAndNothingElse() {
+    fun testPageShowsTheHistoryAndImageCacheOptionsWithTheirDefaultsAndNothingElse() {
         val persist = UIUtil.findComponentsOfType(component, JBCheckBox::class.java).single()
         val spinners = UIUtil.findComponentsOfType(component, JBIntSpinner::class.java)
 
         assertTrue(persist.isSelected)
-        assertEquals(listOf(1024, 7), spinners.map { it.number })
+        assertEquals(listOf(1024, 7, 256, 7), spinners.map { it.number })
+    }
+
+    fun testTheImageCacheLimitsFollowTheHistoryPersistenceCheckbox() {
+        val persist = UIUtil.findComponentsOfType(component, JBCheckBox::class.java).single()
+        val spinners = UIUtil.findComponentsOfType(component, JBIntSpinner::class.java)
+
+        persist.isSelected = false
+
+        assertTrue("no limit applies without persistence", spinners.none { it.isEnabled })
     }
 
     fun testApplyingThePageWritesTheChosenOptionsToTheSavedSettings() {
         val persist = UIUtil.findComponentsOfType(component, JBCheckBox::class.java).single()
-        val (size, age) = UIUtil.findComponentsOfType(component, JBIntSpinner::class.java)
+        val (size, age, imageSize, imageAge) = UIUtil.findComponentsOfType(component, JBIntSpinner::class.java)
         assertFalse(configurable.isModified)
 
         persist.isSelected = false
         size.number = 256
         age.number = 3
+        imageSize.number = 512
+        imageAge.number = 2
         assertTrue(configurable.isModified)
         configurable.apply()
 
         assertFalse(state.persistHistory)
         assertEquals(256, state.maxDatabaseSizeMb)
         assertEquals(3, state.maxAgeDays)
+        assertEquals(512, state.imageCacheMaxSizeMb)
+        assertEquals(2, state.imageCacheMaxAgeDays)
         assertFalse(configurable.isModified)
     }
 
@@ -104,5 +117,7 @@ class NetworkHistoryConfigurableTest : BasePlatformTestCase() {
         assertTrue(state.persistHistory)
         assertEquals(1024, state.maxDatabaseSizeMb)
         assertEquals(7, state.maxAgeDays)
+        assertEquals(256, state.imageCacheMaxSizeMb)
+        assertEquals(7, state.imageCacheMaxAgeDays)
     }
 }

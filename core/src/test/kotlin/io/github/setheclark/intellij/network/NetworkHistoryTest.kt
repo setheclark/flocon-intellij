@@ -246,11 +246,10 @@ class NetworkHistoryTest {
         first.sendCall("pic", appInstance = 1, isImage = true)
         first.sendCall("api", appInstance = 1)
         first.awaitSession { it.size == 2 && it.all { c -> c.response != null } }
-        val pic = first.dataSource.getByCallId("pic")!!
         val metadata = ImageMetadata(width = 640, height = 480, sizeBytes = 51_200, format = "webp")
-        first.dataSource.insert(
-            pic.copy(response = pic.response.shouldBeInstanceOf<NetworkResponse.Success>().copy(imageMetadata = metadata)),
-        )
+        first.repository.saveImageMetadata("pic", metadata)
+        first.repository.saveImageMetadata("api", metadata) // not an image call: nothing to describe
+        first.repository.saveImageMetadata("unknown", metadata)
         first.close()
 
         val second = harness()
@@ -266,6 +265,19 @@ class NetworkHistoryTest {
             isImage shouldBe false
             imageMetadata shouldBe null
         }
+    }
+
+    @Test
+    fun `memory-only history keeps image metadata too`() = runBlocking<Unit> {
+        val h = harness(unopenableFile())
+        h.sendCall("pic", appInstance = 1, isImage = true)
+        h.awaitSession { it.singleOrNull()?.response != null }
+        val metadata = ImageMetadata(width = 64, height = 32, sizeBytes = 1_024, format = "png")
+
+        h.repository.saveImageMetadata("pic", metadata)
+        h.repository.saveImageMetadata("unknown", metadata)
+
+        h.awaitSession { (it.single().response as? NetworkResponse.Success)?.imageMetadata == metadata }
     }
 
     @Test

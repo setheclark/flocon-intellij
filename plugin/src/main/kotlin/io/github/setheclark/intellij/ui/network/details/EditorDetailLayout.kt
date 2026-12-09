@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.github.setheclark.intellij.flocon.network.BodyContent
+import io.github.setheclark.intellij.flocon.network.ImageMetadata
 import io.github.setheclark.intellij.flocon.network.NetworkCallEntity
 import io.github.setheclark.intellij.flocon.network.NetworkRequest
 import io.github.setheclark.intellij.flocon.network.NetworkResponse
@@ -76,6 +77,7 @@ fun EditorDetailLayout(
     call: NetworkCallEntity,
     loadBody: suspend (BodyType) -> BodyContent,
     loadBodyTypes: suspend () -> Set<BodyType>,
+    saveImageMetadata: suspend (ImageMetadata) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val settings = remember { NetworkStorageSettingsState.getInstance() }
@@ -94,6 +96,7 @@ fun EditorDetailLayout(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val imageLoad = if (call.isImageCall) rememberImageLoad(call) else null
+    if (imageLoad != null) SaveImageMetadataEffect(call, imageLoad, saveImageMetadata)
 
     Column(modifier = modifier.fillMaxSize()) {
         CallDetailStatusBar(

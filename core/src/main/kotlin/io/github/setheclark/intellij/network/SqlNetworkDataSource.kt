@@ -82,6 +82,20 @@ class SqlNetworkDataSource internal constructor(
         }
     }
 
+    override suspend fun updateImageMetadata(callId: String, metadata: ImageMetadata) {
+        withContext(dispatcher) {
+            writeMutex.withLock {
+                queries.updateImageMetadata(
+                    image_width = metadata.width.toLong(),
+                    image_height = metadata.height.toLong(),
+                    image_size_bytes = metadata.sizeBytes,
+                    image_format = metadata.format,
+                    call_id = callId,
+                )
+            }
+        }
+    }
+
     override suspend fun getByCallId(callId: String): NetworkCallEntity? = withContext(dispatcher) {
         queries.selectCall(callId).executeAsOneOrNull()?.toEntity(withBodies = true)
     }

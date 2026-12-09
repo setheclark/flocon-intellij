@@ -31,6 +31,9 @@ class NetworkRepositoryImpl(
     override fun observeCall(callId: String): Flow<NetworkCallEntity?> =
         networkDataSource.observeByCallId(callId)
 
+    override suspend fun saveImageMetadata(callId: String, metadata: ImageMetadata) =
+        withContext(dispatchers.data) { networkDataSource.updateImageMetadata(callId, metadata) }
+
     override suspend fun getBody(callId: String, type: BodyType): BodyContent =
         withContext(dispatchers.data) { networkDataSource.getBody(callId, type) }
 

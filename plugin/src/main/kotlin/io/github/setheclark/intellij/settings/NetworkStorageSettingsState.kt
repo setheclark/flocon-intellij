@@ -34,6 +34,8 @@ class NetworkStorageSettingsState : PersistentStateComponent<NetworkStorageSetti
     var persistHistory: Boolean = true
     var maxDatabaseSizeMb: Int = NetworkStorageSettings.DEFAULT_MAX_DATABASE_SIZE_MB
     var maxAgeDays: Int = NetworkStorageSettings.DEFAULT_MAX_AGE_DAYS
+    var imageCacheMaxSizeMb: Int = NetworkStorageSettings.DEFAULT_IMAGE_CACHE_MAX_SIZE_MB
+    var imageCacheMaxAgeDays: Int = NetworkStorageSettings.DEFAULT_IMAGE_CACHE_MAX_AGE_DAYS
 
     fun toSettings(): NetworkStorageSettings = NetworkStorageSettings(
         hiddenColumns = hiddenColumns.toSet(),
@@ -41,6 +43,8 @@ class NetworkStorageSettingsState : PersistentStateComponent<NetworkStorageSetti
         persistHistory = persistHistory,
         maxDatabaseSizeMb = maxDatabaseSizeMb,
         maxAgeDays = maxAgeDays,
+        imageCacheMaxSizeMb = imageCacheMaxSizeMb,
+        imageCacheMaxAgeDays = imageCacheMaxAgeDays,
     )
 
     fun updateFrom(settings: NetworkStorageSettings) {
@@ -49,6 +53,8 @@ class NetworkStorageSettingsState : PersistentStateComponent<NetworkStorageSetti
         persistHistory = settings.persistHistory
         maxDatabaseSizeMb = settings.maxDatabaseSizeMb
         maxAgeDays = settings.maxAgeDays
+        imageCacheMaxSizeMb = settings.imageCacheMaxSizeMb
+        imageCacheMaxAgeDays = settings.imageCacheMaxAgeDays
     }
 
     companion object {

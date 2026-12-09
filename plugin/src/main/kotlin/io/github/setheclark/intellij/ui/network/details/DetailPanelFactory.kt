@@ -8,6 +8,7 @@ import dev.zacsweers.metro.Inject
 import io.github.setheclark.intellij.ui.WithProject
 import io.github.setheclark.intellij.ui.network.usecase.GetCallBodyUseCase
 import io.github.setheclark.intellij.ui.network.usecase.ObserveCallUseCase
+import io.github.setheclark.intellij.ui.network.usecase.SaveImageMetadataUseCase
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.jewel.bridge.compose
 import java.awt.BorderLayout
@@ -23,12 +24,14 @@ class DetailPanelFactory(
     private val project: Project,
     private val observeCallUseCase: ObserveCallUseCase,
     private val getCallBodyUseCase: GetCallBodyUseCase,
+    private val saveImageMetadataUseCase: SaveImageMetadataUseCase,
 ) {
     fun create(callId: String, layoutMode: DetailLayoutMode = DetailLayoutMode.ToolWindow): DetailsPanel {
         val viewModel = DetailPanelViewModel(
             callIdFlow = flowOf(callId),
             observeCallUseCase = observeCallUseCase,
             getCallBodyUseCase = getCallBodyUseCase,
+            saveImageMetadataUseCase = saveImageMetadataUseCase,
             layoutMode = layoutMode,
         )
         return DetailsPanel(project, viewModel)

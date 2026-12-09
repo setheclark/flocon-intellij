@@ -11,16 +11,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
@@ -32,6 +37,7 @@ import com.intellij.openapi.fileChooser.FileChooserFactory
 import com.intellij.openapi.fileChooser.FileSaverDescriptor
 import com.intellij.openapi.project.Project
 import io.github.setheclark.intellij.PluginBundle
+import io.github.setheclark.intellij.flocon.network.ImageMetadata
 import io.github.setheclark.intellij.flocon.network.NetworkCallEntity
 import io.github.setheclark.intellij.flocon.network.NetworkResponse
 import io.github.setheclark.intellij.image.ImageLoadResult
@@ -71,6 +77,38 @@ fun rememberImageLoad(call: NetworkCallEntity): ImageLoad {
         value = ImageLoadingService.getInstance().load(url, headers)
     }
     return remember(result) { ImageLoad(result, retry = { attempt++ }) }
+}
+
+/**
+ * Remembers the dimensions, size and format of the image the first time it loads, so the details show them without
+ * loading it again, also after the cache dropped it.
+ */
+@Composable
+fun SaveImageMetadataEffect(
+    call: NetworkCallEntity,
+    load: ImageLoad,
+    save: suspend (ImageMetadata) -> Unit,
+) {
+    val loaded = load.result as? ImageLoadResult.Loaded ?: return
+    val success = call.response as? NetworkResponse.Success ?: return
+    if (success.imageMetadata != null) return
+    val currentSave by rememberUpdatedState(save)
+    LaunchedEffect(call.callId, loaded) {
+        val size = ImageLoadingService.getInstance().downloadedSize(call.request.url) ?: success.size ?: 0L
+        currentSave(ImageMetadata(width = loaded.width, height = loaded.height, sizeBytes = size, format = imageFormat(call)))
+    }
+}
+
+/** The image of [url] if it is already cached; looking never starts a download. */
+@Composable
+fun rememberCachedImage(url: String): ImageBitmap? {
+    val service = remember { ImageLoadingService.getInstance() }
+    val loads by service.loads.collectAsState()
+    val bitmap = remember(url) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(url, loads) {
+        if (bitmap.value == null) bitmap.value = service.cachedImage(url)
+    }
+    return bitmap.value
 }
 
 @Composable

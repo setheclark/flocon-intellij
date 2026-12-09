@@ -1,5 +1,6 @@
 package io.github.setheclark.intellij.image
 
+import coil3.Extras
 import coil3.network.NetworkClient
 import coil3.network.NetworkHeaders
 import coil3.network.NetworkRequest
@@ -11,20 +12,30 @@ import kotlinx.coroutines.withContext
 import okio.BufferedSink
 import okio.FileSystem
 import okio.Path
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+
+/** A request that may only be answered from the cache: reaching the network client means the cache has no answer. */
+internal val CacheOnly = Extras.Key(default = false)
+
+internal class CacheMissException(url: String) : IOException("$url is not cached")
 
 /**
  * Coil's network layer on the IDE's own [HttpRequests], so the IDE's proxy, proxy authentication and trusted
  * certificates apply. Credentials in the request headers are sent only to the host of the original URL, also
  * across redirects.
  */
-class HttpRequestsNetworkClient(private val bytesStore: ImageBytesStore) : NetworkClient {
+class HttpRequestsNetworkClient(
+    private val bytesStore: ImageBytesStore,
+    private val onDownloaded: (url: String) -> Unit = {},
+) : NetworkClient {
 
     override suspend fun <T> executeRequest(
         request: NetworkRequest,
         block: suspend (NetworkResponse) -> T,
     ): T {
+        if (request.extras[CacheOnly] == true) throw CacheMissException(request.url)
         val originHost = URI(request.url).host.orEmpty()
         val requested = request.headers.asMap().mapValues { (_, values) -> values.joinToString(",") }
         val requestMillis = System.currentTimeMillis()
@@ -47,7 +58,10 @@ class HttpRequestsNetworkClient(private val bytesStore: ImageBytesStore) : Netwo
                     )
                 }
         }
-        if (received.code < HTTP_ERROR_FLOOR) bytesStore.put(request.url, received.bytes)
+        if (received.code < HTTP_ERROR_FLOOR) {
+            bytesStore.put(request.url, received.bytes)
+            onDownloaded(request.url)
+        }
 
         val body = object : NetworkResponseBody {
             override suspend fun writeTo(sink: BufferedSink) {

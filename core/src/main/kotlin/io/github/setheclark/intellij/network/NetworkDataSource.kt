@@ -1,6 +1,7 @@
 package io.github.setheclark.intellij.network
 
 import io.github.setheclark.intellij.flocon.network.BodyContent
+import io.github.setheclark.intellij.flocon.network.ImageMetadata
 import io.github.setheclark.intellij.flocon.network.NetworkCallEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -22,6 +23,12 @@ interface NetworkDataSource {
      * Does nothing when the call is unknown.
      */
     suspend fun update(entity: NetworkCallEntity)
+
+    /**
+     * Stores what the IDE learned about the image of a call the first time it loaded it. Does nothing when the
+     * call is unknown or its response is not a successful image.
+     */
+    suspend fun updateImageMetadata(callId: String, metadata: ImageMetadata)
 
     /**
      * Retrieves a specific network call by its ID, with bodies.

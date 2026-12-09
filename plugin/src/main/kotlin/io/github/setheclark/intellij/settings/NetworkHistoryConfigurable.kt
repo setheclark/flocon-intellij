@@ -9,6 +9,7 @@ import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.ui.layout.selected
 import io.github.setheclark.intellij.PluginBundle
+import io.github.setheclark.intellij.image.ImageLoadingService
 import io.github.setheclark.intellij.services.ApplicationService
 import javax.swing.JCheckBox
 
@@ -41,6 +42,30 @@ class NetworkHistoryConfigurable : BoundConfigurable(PluginBundle.message("setti
         row {
             comment(PluginBundle.message("settings.history.restartNote"))
         }
+        group(PluginBundle.message("settings.imageCache.title")) {
+            row(PluginBundle.message("settings.imageCache.maxSize")) {
+                spinner(MAX_SIZE_MB_RANGE, IMAGE_CACHE_SIZE_STEP_MB)
+                    .bindIntValue(state::imageCacheMaxSizeMb)
+                    .enabledIf(persist.component.selected)
+                text(PluginBundle.message("settings.history.maxSize.unit"))
+            }
+            row(PluginBundle.message("settings.imageCache.maxAge")) {
+                spinner(MAX_AGE_DAYS_RANGE, 1)
+                    .bindIntValue(state::imageCacheMaxAgeDays)
+                    .enabledIf(persist.component.selected)
+                text(PluginBundle.message("settings.history.maxAge.unit"))
+            }
+            row {
+                button(PluginBundle.message("settings.imageCache.clear")) {
+                    ApplicationManager.getApplication().executeOnPooledThread {
+                        ImageLoadingService.getInstance().clearCache()
+                    }
+                }
+            }
+            row {
+                comment(PluginBundle.message("settings.imageCache.note"))
+            }
+        }
     }
 
     override fun apply() {
@@ -57,6 +82,7 @@ class NetworkHistoryConfigurable : BoundConfigurable(PluginBundle.message("setti
     private companion object {
         val MAX_SIZE_MB_RANGE = 1..1_048_576
         const val MAX_SIZE_MB_STEP = 64
+        const val IMAGE_CACHE_SIZE_STEP_MB = 32
         val MAX_AGE_DAYS_RANGE = 1..3_650
     }
 }

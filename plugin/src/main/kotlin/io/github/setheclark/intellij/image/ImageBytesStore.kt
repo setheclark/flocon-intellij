@@ -25,6 +25,12 @@ class ImageBytesStore(private val maxBytes: Long = DEFAULT_MAX_BYTES) {
     @Synchronized
     fun get(url: String): ByteArray? = entries[url]
 
+    @Synchronized
+    fun clear() {
+        entries.clear()
+        totalBytes = 0
+    }
+
     private companion object {
         const val DEFAULT_MAX_BYTES = 64L * 1024 * 1024
     }

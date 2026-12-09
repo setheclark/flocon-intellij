@@ -14,6 +14,9 @@ interface NetworkRepository {
     /** Observes one call without bodies; use [getBody] for those. */
     fun observeCall(callId: String): Flow<NetworkCallEntity?>
 
+    /** Remembers what the IDE learned about a call's image the first time it loaded it. */
+    suspend fun saveImageMetadata(callId: String, metadata: ImageMetadata)
+
     /** Loads one body of a call in full, off the calling thread. */
     suspend fun getBody(callId: String, type: BodyType): BodyContent
 
