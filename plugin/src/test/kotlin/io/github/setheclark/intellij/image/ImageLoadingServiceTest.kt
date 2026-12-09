@@ -115,6 +115,22 @@ class ImageLoadingServiceTest : BasePlatformTestCase() {
         assertEquals(1, imageHits.get())
     }
 
+    fun testAGifLoadsAsAStillImage() = runBlocking<Unit> {
+        val gif = ByteArrayOutputStream().also {
+            ImageIO.write(BufferedImage(20, 10, BufferedImage.TYPE_INT_RGB), "gif", it)
+        }.toByteArray()
+        server.createContext("/anim.gif") { ex ->
+            ex.responseHeaders.add("Content-Type", "image/gif")
+            ex.sendResponseHeaders(200, gif.size.toLong())
+            ex.responseBody.use { it.write(gif) }
+        }
+
+        val result = service().load("http://127.0.0.1:$port/anim.gif", credentials)
+
+        assertTrue("expected a loaded image, got $result", result is ImageLoadResult.Loaded)
+        assertEquals(20, (result as ImageLoadResult.Loaded).width)
+    }
+
     fun testAnErrorStatusIsReportedWithItsCode() = runBlocking<Unit> {
         val result = service().load("http://127.0.0.1:$port/missing.png", credentials)
 

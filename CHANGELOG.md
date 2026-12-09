@@ -10,6 +10,10 @@
 - Image calls show their image in the call details, with its dimensions, file size and format; Open in browser, Copy URL, Copy image, Save and (when the Images plugin is enabled) Open full size in the IDE image editor are available. The IDE downloads the image itself, with the call's request headers
 - Downloaded images are cached, on disk unless history persistence is off, with their own maximum size and age and a Clear image cache button in Settings > Tools > Network Inspector. Dimensions, size and format are remembered with the call, and the call list shows a thumbnail for every image you have opened
 
+### Changed
+
+- The network history database layout changed (image columns), so the history stored by earlier versions is recreated empty once when you update
+
 ## [0.4.0] - 2026-11-16
 
 ### Changed
