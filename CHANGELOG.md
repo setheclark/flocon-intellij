@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
 ### Added
 
 - A copy button on every request and response header row copies the header as `name: value`
@@ -107,7 +109,8 @@
 - Ability to open network details as an editor window (configurable in settings)
 - A changelog :)
 
-[Unreleased]: https://github.com/setheclark/flocon-intellij/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/setheclark/flocon-intellij/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/setheclark/flocon-intellij/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/setheclark/flocon-intellij/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/setheclark/flocon-intellij/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/setheclark/flocon-intellij/compare/v0.2.2...v0.2.3
