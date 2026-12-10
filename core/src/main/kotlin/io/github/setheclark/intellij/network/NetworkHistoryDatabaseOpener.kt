@@ -91,7 +91,11 @@ internal class NetworkHistoryDatabaseOpener {
             }
             return OpenedHistoryDatabase(database, driver, dataSource)
         } catch (t: Throwable) {
-            runCatching { driver.close() }
+            try {
+                driver.close()
+            } catch (closing: Throwable) {
+                t.addSuppressed(closing)
+            }
             throw t
         }
     }

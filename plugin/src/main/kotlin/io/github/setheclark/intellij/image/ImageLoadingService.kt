@@ -1,9 +1,12 @@
+@file:OptIn(ExperimentalCoilApi::class)
+
 package io.github.setheclark.intellij.image
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import coil3.ImageLoader
 import coil3.PlatformContext
+import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
 import coil3.network.CacheStrategy
 import coil3.network.HttpException

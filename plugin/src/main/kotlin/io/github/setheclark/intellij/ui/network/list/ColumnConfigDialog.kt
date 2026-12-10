@@ -2,10 +2,10 @@ package io.github.setheclark.intellij.ui.network.list
 
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
-import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.panels.VerticalLayout
+import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
 import com.intellij.util.ui.JBUI
 import io.github.setheclark.intellij.PluginBundle
 import io.github.setheclark.intellij.settings.CallDetailOpenMode
@@ -35,9 +35,7 @@ class ColumnConfigDialog(
                 JBCheckBox(col.displayName, col.name !in hiddenColumns)
             }
         openModeComboBox = JComboBox(CallDetailOpenMode.entries.toTypedArray()).apply {
-            renderer = SimpleListCellRenderer.create { label, value, _ ->
-                label.text = value?.displayName ?: ""
-            }
+            renderer = textListCellRenderer(nullValue = "") { it.displayName }
             selectedItem = NetworkStorageSettingsState.getInstance().callDetailOpenMode
         }
         init()
