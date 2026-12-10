@@ -37,6 +37,8 @@ class NetworkHistoryConfigurable : BoundConfigurable(PluginBundle.message("setti
             spinner(MAX_AGE_DAYS_RANGE, 1)
                 .bindIntValue(state::maxAgeDays)
                 .enabledIf(persist.component.selected)
+            // A unit after a spinner reads lowercase, which the sentence-capitalization inspection does not expect
+            @Suppress("DialogTitleCapitalization")
             text(PluginBundle.message("settings.history.maxAge.unit"))
         }
         row {
@@ -53,6 +55,8 @@ class NetworkHistoryConfigurable : BoundConfigurable(PluginBundle.message("setti
                 spinner(MAX_AGE_DAYS_RANGE, 1)
                     .bindIntValue(state::imageCacheMaxAgeDays)
                     .enabledIf(persist.component.selected)
+                // A unit after a spinner reads lowercase, which the sentence-capitalization inspection does not expect
+                @Suppress("DialogTitleCapitalization")
                 text(PluginBundle.message("settings.history.maxAge.unit"))
             }
             row {

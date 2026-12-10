@@ -12,7 +12,7 @@ data class NetworkStorageSettings(
 
     /**
      * Persisted widths (in dp) for each visible column, keyed by column name.
-     * Falls back to the column's [preferredWidth] when no entry is present.
+     * Falls back to the column's preferred width when no entry is present.
      */
     val columnWidths: Map<String, Float> = emptyMap(),
 

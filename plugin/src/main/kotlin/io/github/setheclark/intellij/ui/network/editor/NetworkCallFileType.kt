@@ -12,4 +12,7 @@ object NetworkCallFileType : UserDataHolderBase(), FileType {
     override fun getIcon(): Icon? = null
     override fun isBinary() = true
     override fun isReadOnly() = true
+
+    // A file type is Serializable, and deserializing must not create a second instance of this singleton.
+    private fun readResolve(): Any = NetworkCallFileType
 }

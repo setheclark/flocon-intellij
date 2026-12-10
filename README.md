@@ -184,7 +184,7 @@ The Flocon SDK marks a response as an image when its content type starts with `i
 - **The IDE requests the URL again**: The server sees one more request for each image you open, from your machine. The call's request headers are replayed, except the transport ones (`Host`, `Connection`, `Content-Length`, `Transfer-Encoding`, `Accept-Encoding`), and the method is always `GET`. `Authorization` and `Cookie` are only sent to the host of the original URL, also after a redirect. The IDE's proxy and certificate settings apply. Signed or expired URLs, and hosts only the device can reach, may fail to load; the preview then shows the status or the error.
 - **Where images are cached**: Next to the history database, in the IDE system directory (`io.github.setheclark.flocon_plugin/image-cache`). Images are stored as downloaded, unredacted. A cached image is served whatever its cache headers say. With persistence off they are only kept in memory.
 - **Retention**: The cache stays within a maximum size (default 256 MB, the least recently used images go first) and a maximum age (default 7 days, counted from the download and checked the first time an image is loaded after the IDE starts). **Clear history** does not remove cached images.
-- **Settings**: The **Image cache** group in **Settings → Tools → Network Inspector** has the maximum size, the maximum age and a **Clear image cache** button. Both limits apply after the IDE restarts, and follow the persistence checkbox.
+- **Settings**: The **Image Cache** group in **Settings → Tools → Network Inspector** has the maximum size, the maximum age and a **Clear Image Cache** button. Both limits apply after the IDE restarts, and follow the persistence checkbox.
 
 ---
 

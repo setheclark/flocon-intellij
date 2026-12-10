@@ -65,6 +65,7 @@ import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.component.VerticallyScrollableContainer
 import org.jetbrains.jewel.ui.component.styling.LocalSelectableLazyColumnStyle
 import org.jetbrains.jewel.ui.icons.AllIconsKeys
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun NetworkCallList(
@@ -86,7 +87,7 @@ fun NetworkCallList(
     LaunchedEffect(columnWidthsList) {
         snapshotFlow { columnWidthsList.toList() }
             .drop(1)
-            .debounce(500)
+            .debounce(500.milliseconds)
             .collect { widths ->
                 val map = visibleColumns.zip(widths).associate { (col, w) -> col.name to w }
                 onColumnChange(map)

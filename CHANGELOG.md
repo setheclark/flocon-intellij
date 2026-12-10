@@ -9,7 +9,7 @@
 - A copy button on every request and response header row copies the header as `name: value`
 - Image requests are marked in the call list and details, and a type filter (HTTP, GraphQL, gRPC, Images) lets you hide or isolate them; the choice is remembered per project
 - Image calls show their image in the call details, with its dimensions, file size and format; Open in browser, Copy URL, Copy image, Save and (when the Images plugin is enabled) Open full size in the IDE image editor are available. The IDE downloads the image itself, with the call's request headers
-- Downloaded images are cached, on disk unless history persistence is off, with their own maximum size and age and a Clear image cache button in Settings > Tools > Network Inspector. Dimensions, size and format are remembered with the call, and the call list shows a thumbnail for every image you have opened
+- Downloaded images are cached, on disk unless history persistence is off, with their own maximum size and age and a Clear Image Cache button in Settings > Tools > Network Inspector. Dimensions, size and format are remembered with the call, and the call list shows a thumbnail for every image you have opened
 
 ### Changed
 

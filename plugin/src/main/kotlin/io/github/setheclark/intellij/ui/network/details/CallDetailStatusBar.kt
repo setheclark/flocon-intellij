@@ -34,6 +34,7 @@ import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.component.IconActionButton
 import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.icons.AllIconsKeys
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -50,7 +51,7 @@ fun CallDetailStatusBar(
     LaunchedEffect(call.callId, call.response) {
         if (call.response == null) {
             while (true) {
-                delay(100)
+                delay(100.milliseconds)
                 elapsedMs = System.currentTimeMillis() - call.startTime
             }
         }
