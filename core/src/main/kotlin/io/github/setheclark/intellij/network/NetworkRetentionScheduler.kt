@@ -10,12 +10,14 @@ import io.github.setheclark.intellij.util.withPluginTag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Keeps network history within the maximum size and age from the settings: once when it starts, whenever either
@@ -35,7 +37,8 @@ class NetworkRetentionScheduler(
             .map { it.maxDatabaseSizeBytes to it.maxAgeMillis }
             .distinctUntilChanged()
             .collectLatest { (maxSizeBytes, maxAgeMillis) ->
-                while (isActive) {
+                // Inside collectLatest a bare isActive reads the outer launch scope, not the per-emission one
+                while (currentCoroutineContext().isActive) {
                     try {
                         dataSource.enforceRetention(maxSizeBytes, maxAgeMillis)
                     } catch (e: CancellationException) {
@@ -43,12 +46,12 @@ class NetworkRetentionScheduler(
                     } catch (t: Throwable) {
                         log.w(t) { "Could not enforce network history retention" }
                     }
-                    delay(INTERVAL_MS)
+                    delay(RETENTION_INTERVAL)
                 }
             }
     }
 
     private companion object {
-        const val INTERVAL_MS = 10 * 60 * 1_000L
+        val RETENTION_INTERVAL = 10.minutes
     }
 }

@@ -12,6 +12,8 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
+// The repositories block is marked incubating in some Gradle versions, which Qodana reports
+@Suppress("UnstableApiUsage")
 dependencyResolutionManagement {
     repositories {
         google()

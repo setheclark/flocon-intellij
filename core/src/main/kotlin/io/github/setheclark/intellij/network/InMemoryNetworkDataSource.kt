@@ -31,8 +31,9 @@ class InMemoryNetworkDataSource(
     private val mutex = Mutex()
 
     // Entities are stored without bodies; bodies live in the BodyStore.
-    // LinkedHashMap keeps insertion order for FIFO eviction.
-    private val calls = MutableStateFlow<LinkedHashMap<String, StoredCall>>(linkedMapOf())
+    // Always replaced by a copy, never mutated in place, so it is typed read-only. The copies are LinkedHashMaps,
+    // which keep insertion order for FIFO eviction.
+    private val calls = MutableStateFlow<Map<String, StoredCall>>(linkedMapOf())
 
     // App instance of the most recent call for each device/package combination.
     private val currentAppInstances = MutableStateFlow<Map<DevicePackageKey, String>>(emptyMap())

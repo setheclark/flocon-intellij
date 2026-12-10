@@ -22,6 +22,10 @@ exclude:
   - name: All
     paths:
       - flocon
+  # Kotlin 2.5 asks for [a, b] in place of (a, b) to prepare for name-based short-form destructuring. The default mode
+  # keeps (a, b) position-based, and ktlint 1.8.0 cannot parse the bracket syntax yet. Revisit once ktlint supports it.
+  - name: CustomComponentDestructuringMigration
+  - name: DestructingShortFormNameMismatch
 
 projectJDK: "21" #(Applied in CI/CD pipeline)
 

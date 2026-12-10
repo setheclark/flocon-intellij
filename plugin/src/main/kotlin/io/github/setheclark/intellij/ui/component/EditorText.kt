@@ -37,6 +37,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.jewel.foundation.theme.JewelTheme
 import org.jetbrains.jewel.ui.component.Text
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
 
 private val log = Logger.withPluginTag("EditorText")
 
@@ -151,7 +152,7 @@ private fun rememberEditor(
                 val started = System.nanoTime()
                 val formattedText = IntellijUtil.formatBody(project, text, fileType)
                 val remainingMs = MIN_LOADING_MS - (System.nanoTime() - started) / 1_000_000
-                if (remainingMs > 0) delay(remainingMs)
+                if (remainingMs > 0) delay(remainingMs.milliseconds)
                 val doc = EditorFactory.getInstance().createDocument(formattedText)
                 val createdEditor = EditorFactory.getInstance()
                     .createEditor(doc, project, fileType, true) as Editor

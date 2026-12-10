@@ -53,6 +53,7 @@ import io.github.setheclark.intellij.graphql.GraphQlGoToDeclaration
 import io.github.setheclark.intellij.stringResource
 import io.github.setheclark.intellij.ui.LocalProject
 import io.github.setheclark.intellij.ui.network.details.rememberCachedImage
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -65,7 +66,9 @@ import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.component.VerticallyScrollableContainer
 import org.jetbrains.jewel.ui.component.styling.LocalSelectableLazyColumnStyle
 import org.jetbrains.jewel.ui.icons.AllIconsKeys
+import kotlin.time.Duration.Companion.milliseconds
 
+@OptIn(FlowPreview::class)
 @Composable
 fun NetworkCallList(
     listState: NetworkCallListState,
@@ -86,7 +89,7 @@ fun NetworkCallList(
     LaunchedEffect(columnWidthsList) {
         snapshotFlow { columnWidthsList.toList() }
             .drop(1)
-            .debounce(500)
+            .debounce(500.milliseconds)
             .collect { widths ->
                 val map = visibleColumns.zip(widths).associate { (col, w) -> col.name to w }
                 onColumnChange(map)

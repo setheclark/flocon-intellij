@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @Inject
 @SingleIn(AppScope::class)
@@ -46,7 +47,7 @@ class ApplicationServiceDelegate(
             launch {
                 while (isActive) {
                     startAdbForwardUseCase(ServerPortsDomainModel())
-                    delay(1_500)
+                    delay(1_500.milliseconds)
                 }
             }
 

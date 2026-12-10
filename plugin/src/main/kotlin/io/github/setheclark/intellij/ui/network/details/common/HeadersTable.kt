@@ -38,6 +38,7 @@ import org.jetbrains.jewel.ui.component.Text
 import org.jetbrains.jewel.ui.component.Tooltip
 import org.jetbrains.jewel.ui.icons.AllIconsKeys
 import java.awt.datatransfer.StringSelection
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun HeadersTable(
@@ -134,7 +135,7 @@ internal const val COPIED_FLASH_MILLIS = 1_500L
 internal suspend fun flashCopied(report: (Boolean) -> Unit) {
     report(true)
     try {
-        delay(COPIED_FLASH_MILLIS)
+        delay(COPIED_FLASH_MILLIS.milliseconds)
     } finally {
         report(false)
     }

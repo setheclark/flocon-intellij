@@ -70,6 +70,7 @@ import java.awt.datatransfer.StringSelection
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(FlowPreview::class)
 @Composable
@@ -89,7 +90,7 @@ fun EditorDetailLayout(
     // Persist left panel width with debounce
     LaunchedEffect(Unit) {
         snapshotFlow { leftPanelWidthDp }
-            .debounce(300)
+            .debounce(300.milliseconds)
             .collect { settings.detailLeftPanelWidthDp = it }
     }
 
