@@ -10,6 +10,8 @@ kotlin {
             "-opt-in=kotlin.time.ExperimentalTime",
             "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi"
         )
+        // This module compiles upstream Flocon sources, which this repo never changes: its warnings are not ours to fix
+        suppressWarnings.set(true)
     }
 }
 
