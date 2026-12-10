@@ -25,6 +25,7 @@ fun KeyValueRow(
     value: String,
     modifier: Modifier = Modifier,
     keyWidth: Dp? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -48,6 +49,7 @@ fun KeyValueRow(
                 .weight(1f)
                 .padding(end = 4.dp, top = 4.dp, bottom = 4.dp),
         )
+        trailing?.invoke()
     }
 }
 
