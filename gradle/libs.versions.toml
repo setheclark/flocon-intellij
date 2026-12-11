@@ -6,7 +6,7 @@ metro = "1.5.1"
 changelog = "2.5.0"
 kover = "0.9.11"
 qodana = "2026.3.2"
-ktlint-gradle = "14.2.0"
+ktlint-gradle = "15.0.0"
 sqldelight = "2.4.1"
 
 # Flocon dependecies
